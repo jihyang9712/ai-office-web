@@ -9,8 +9,8 @@
   const TURNS_KEY = "ai_office_room_turns";
 
   let directiveTarget = "agent-room";
-  let roomMode = sessionStorage.getItem(MODE_KEY) || "meeting"; // "single" | "meeting"
-  let meetingTurns = Number(sessionStorage.getItem(TURNS_KEY) || "4");
+  let roomMode = localStorage.getItem(MODE_KEY) || "meeting"; // "single" | "meeting"
+  let meetingTurns = Number(localStorage.getItem(TURNS_KEY) || "4");
   if (![4, 6, 8].includes(meetingTurns)) meetingTurns = 4;
 
   let hiddenFeedIds = new Set();
@@ -57,12 +57,12 @@
   let roomImages = [];
 
   function getToken() {
-    return sessionStorage.getItem(SESSION_KEY) || "";
+    return localStorage.getItem(SESSION_KEY) || "";
   }
 
   function clearSessionAndShowLogin(note) {
-    sessionStorage.removeItem(SESSION_KEY);
-    sessionStorage.removeItem(USER_KEY);
+    localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(USER_KEY);
     stopPolling();
     appShell.classList.add("hidden");
     loginGate.classList.remove("hidden");
@@ -115,8 +115,8 @@
         return;
       }
       const data = await res.json();
-      sessionStorage.setItem(SESSION_KEY, data.token);
-      sessionStorage.setItem(USER_KEY, data.user?.email || "");
+      localStorage.setItem(SESSION_KEY, data.token);
+      localStorage.setItem(USER_KEY, data.user?.email || "");
       loginStatus.textContent = "";
       enterApp(data.user?.email || "");
     } catch (e) {
@@ -360,20 +360,20 @@
 
   modeSingleBtn.addEventListener("click", () => {
     roomMode = "single";
-    sessionStorage.setItem(MODE_KEY, roomMode);
+    localStorage.setItem(MODE_KEY, roomMode);
     syncComposerUI();
   });
 
   modeMeetingBtn.addEventListener("click", () => {
     roomMode = "meeting";
-    sessionStorage.setItem(MODE_KEY, roomMode);
+    localStorage.setItem(MODE_KEY, roomMode);
     syncComposerUI();
   });
 
   document.querySelectorAll(".turn-pill").forEach((btn) => {
     btn.addEventListener("click", () => {
       meetingTurns = Number(btn.dataset.turns || "4");
-      sessionStorage.setItem(TURNS_KEY, String(meetingTurns));
+      localStorage.setItem(TURNS_KEY, String(meetingTurns));
       syncComposerUI();
     });
   });
@@ -525,7 +525,7 @@
     initGoogleSignIn();
     const existing = getToken();
     if (existing) {
-      enterApp(sessionStorage.getItem(USER_KEY) || "");
+      enterApp(localStorage.getItem(USER_KEY) || "");
     }
   });
 })();
