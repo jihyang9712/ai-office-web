@@ -45,6 +45,7 @@
   const modeSingleBtn = document.getElementById("modeSingleBtn");
   const modeMeetingBtn = document.getElementById("modeMeetingBtn");
   const turnPills = document.getElementById("turnPills");
+  const participantBar = document.getElementById("participantBar");
   const modeHint = document.getElementById("modeHint");
   const roomForm = document.getElementById("roomForm");
   const roomInput = document.getElementById("roomInput");
@@ -56,6 +57,12 @@
 
   let directiveImages = [];
   let roomImages = [];
+  let participants = ["agent-room", "pickle", "hark"];
+  const AGENT_LABEL = {
+    "agent-room": "메타 뮤즈",
+    pickle: "피클 AI",
+    hark: "하크",
+  };
 
   function getToken() {
     return localStorage.getItem(SESSION_KEY) || "";
@@ -336,7 +343,7 @@
           if (!it.acked) unackedIds.push(it.id);
           const card = document.createElement("div");
           card.className = "reply-card";
-          const who = it.source === "pickle" ? "🟢 피클 AI" : "🟣 메타 뮤즈";
+          const who = it.source === "pickle" ? "🟢 피클 AI" : it.source === "hark" ? "🟠 하크" : "🟣 메타 뮤즈";
           card.innerHTML = `
             <div class="reply-meta"><span>${who}</span><span>${it.acked ? "확인됨" : "새 답변"}</span></div>
             <div class="reply-q">Q. ${escapeHtml(it.message)}</div>
@@ -360,17 +367,36 @@
     modeSingleBtn.classList.toggle("active", !isMeeting);
     modeMeetingBtn.classList.toggle("active", isMeeting);
     turnPills.classList.toggle("hidden", !isMeeting);
+    participantBar.classList.toggle("hidden", !isMeeting);
     document.querySelectorAll(".turn-pill").forEach((b) => {
       b.classList.toggle("active", Number(b.dataset.turns) === meetingTurns);
     });
+    document.querySelectorAll(".part-chip").forEach((b) => {
+      b.classList.toggle("active", participants.includes(b.dataset.agent));
+    });
     if (isMeeting) {
-      modeHint.textContent = `메타 뮤즈 ↔ 피클 AI가 총 ${meetingTurns}턴 자동 회의를 진행해요.`;
+      const names = participants.map((p) => AGENT_LABEL[p] || p).join(" → ");
+      modeHint.textContent = `${names}가 총 ${meetingTurns}턴 자동 회의를 진행해요.`;
       roomInput.placeholder = `${meetingTurns}턴 자동 회의 주제를 입력하세요...`;
     } else {
       modeHint.textContent = "1회 질문 모드로 메타 뮤즈에게 질문해요.";
       roomInput.placeholder = "1회 질문을 입력하세요...";
     }
   }
+
+  document.querySelectorAll(".part-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const ag = btn.dataset.agent;
+      if (!ag) return;
+      if (participants.includes(ag)) {
+        if (participants.length <= 2) return; // 최소 2명 유지
+        participants = participants.filter((p) => p !== ag);
+      } else {
+        participants = ["agent-room", "pickle", "hark"].filter((p) => p === ag || participants.includes(p));
+      }
+      syncComposerUI();
+    });
+  });
 
   modeSingleBtn.addEventListener("click", () => {
     roomMode = "single";
@@ -419,7 +445,12 @@
       roomStatusLine.textContent = "전송 중...";
       await apiFetch("/api/muse-chat/send", {
         method: "POST",
-        body: JSON.stringify({ message, meeting_turns: turns, images: roomImages }),
+        body: JSON.stringify({
+          message,
+          meeting_turns: turns,
+          images: roomImages,
+          participants: roomMode === "meeting" ? participants : undefined,
+        }),
       });
       roomInput.value = "";
       roomImages = [];
@@ -439,8 +470,8 @@
     row.className = `msg-row ${role === "me" ? "me" : "agent"}`;
     if (itemId) row.dataset.itemId = itemId;
 
-    const avatarText = role === "me" ? "나" : role === "pickle" ? "피" : "뮤";
-    const avatarClass = role === "me" ? "me" : role === "pickle" ? "pickle" : "muse";
+    const avatarText = role === "me" ? "나" : role === "pickle" ? "피" : role === "hark" ? "하" : "뮤";
+    const avatarClass = role === "me" ? "me" : role === "pickle" ? "pickle" : role === "hark" ? "hark" : "muse";
     const bubbleClass = avatarClass;
 
     row.innerHTML = `
@@ -491,7 +522,7 @@
         const turnBadge = maxT >= 2 ? `회의 ${turnIdx}/${maxT}` : "";
 
         if (maxT >= 2 && turnIdx >= 2) {
-          const targetName = it.source === "pickle" ? "피클 AI" : "메타 뮤즈";
+          const targetName = AGENT_LABEL[it.source] || "메타 뮤즈";
           const pill = document.createElement("div");
           pill.className = "relay-pill";
           pill.dataset.itemId = it.id;
@@ -512,8 +543,8 @@
         }
 
         if (it.status === "done" && it.reply) {
-          const responderRole = it.source === "pickle" ? "pickle" : "muse";
-          const responderName = responderRole === "pickle" ? "피클 AI" : "메타 뮤즈";
+          const responderRole = it.source === "pickle" ? "pickle" : it.source === "hark" ? "hark" : "muse";
+          const responderName = AGENT_LABEL[it.source] || "메타 뮤즈";
           chatFeed.appendChild(
             createBubbleRow({
               role: responderRole,
