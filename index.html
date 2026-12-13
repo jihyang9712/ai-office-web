@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>AI 비서실</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="config.js"></script>
+</head>
+<body>
+  <!-- Google Login Gate -->
+  <main id="loginGate" class="login-gate">
+    <section class="login-card">
+      <div class="login-badge">🍊 AI 비서실</div>
+      <h1>지향님 전용 비서실</h1>
+      <p>허용된 Google 계정으로 로그인하면<br />비서실 지시와 에이전트 회의방을 사용할 수 있어요.</p>
+      <div id="g_id_signin" class="gsi-wrap"></div>
+      <p id="loginStatus" class="status-note" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <!-- Authenticated App -->
+  <div id="appShell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand-dot">🍊</span>
+        <div>
+          <div class="brand-title">AI 비서실</div>
+          <div id="userEmail" class="brand-sub"></div>
+        </div>
+      </div>
+      <button id="logoutBtn" type="button" class="btn-ghost">로그아웃</button>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button id="tabDirective" type="button" class="tab active" role="tab" aria-selected="true">📋 비서실 지시</button>
+      <button id="tabRoom" type="button" class="tab" role="tab" aria-selected="false">🤝 에이전트 채팅방</button>
+    </nav>
+
+    <!-- Tab 1: Directive (1회 질문, 25초 폴링, 즉시 ack) -->
+    <section id="panelDirective" class="panel">
+      <div class="directive-card">
+        <div class="field-label">대상 선택</div>
+        <div class="target-pills" role="group" aria-label="질문 대상">
+          <button type="button" class="pill active" data-target="agent-room">🟣 메타 뮤즈</button>
+          <button type="button" class="pill" data-target="pickle">🟢 피클 AI</button>
+        </div>
+        <form id="directiveForm" class="directive-form">
+          <textarea id="directiveInput" rows="3" placeholder="대상에게 1회 지시나 질문을 보내세요..." required></textarea>
+          <div class="directive-actions">
+            <span id="directiveStatus" class="status-note">25초마다 답변 확인</span>
+            <button type="submit" class="btn-primary">지시 보내기</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="section-head">
+        <span>도착한 답변</span>
+        <button id="directiveRefreshBtn" type="button" class="btn-link">새로고침</button>
+      </div>
+      <div id="directiveReplies" class="reply-list"></div>
+    </section>
+
+    <!-- Tab 2: Agent Chat Room (28초 동기화, 자동 회의, 3인 말풍선) -->
+    <section id="panelRoom" class="panel hidden">
+      <div class="room-toolbar">
+        <span id="roomStatusLine" class="status-line">대기 중</span>
+        <div class="room-toolbar-btns">
+          <button id="roomClearViewBtn" type="button" class="btn-ghost-sm">정리</button>
+          <button id="roomRestoreViewBtn" type="button" class="btn-ghost-sm hidden">되돌리기</button>
+        </div>
+      </div>
+
+      <div id="chatFeed" class="chat-feed" aria-live="polite"></div>
+
+      <div class="composer-wrap">
+        <div class="mode-bar">
+          <div class="mode-toggle" role="group" aria-label="질문 모드">
+            <button id="modeSingleBtn" type="button" class="mode-btn">💬 1회 질문</button>
+            <button id="modeMeetingBtn" type="button" class="mode-btn active">🤝 자동 회의</button>
+          </div>
+          <div id="turnPills" class="turn-pills" role="group" aria-label="회의 턴 수">
+            <button type="button" class="turn-pill active" data-turns="4">4턴</button>
+            <button type="button" class="turn-pill" data-turns="6">6턴</button>
+            <button type="button" class="turn-pill" data-turns="8">8턴</button>
+          </div>
+        </div>
+        <div id="modeHint" class="mode-hint">메타 뮤즈 ↔ 피클 AI가 총 4턴 자동 회의를 진행해요.</div>
+        <form id="roomForm" class="room-form">
+          <textarea id="roomInput" rows="2" placeholder="4턴 자동 회의 주제를 입력하세요..." required></textarea>
+          <button type="submit" class="btn-send">전송</button>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
