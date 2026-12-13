@@ -95,7 +95,12 @@
         body: JSON.stringify({ credential: response.credential }),
       });
       if (!res.ok) {
-        loginStatus.textContent = res.status === 403 ? "허용되지 않은 계정이에요." : "로그인에 실패했어요.";
+        let msg = res.status === 403 ? "허용되지 않은 계정이에요." : "로그인에 실패했어요.";
+        try {
+          const errJson = await res.json();
+          if (errJson && errJson.detail) msg += ` (${errJson.detail})`;
+        } catch (_) {}
+        loginStatus.textContent = msg;
         return;
       }
       const data = await res.json();
