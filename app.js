@@ -39,6 +39,7 @@
 
   const roomStatusLine = document.getElementById("roomStatusLine");
   const chatFeed = document.getElementById("chatFeed");
+  const roomRefreshBtn = document.getElementById("roomRefreshBtn");
   const roomClearViewBtn = document.getElementById("roomClearViewBtn");
   const roomRestoreViewBtn = document.getElementById("roomRestoreViewBtn");
   const modeSingleBtn = document.getElementById("modeSingleBtn");
@@ -149,9 +150,22 @@
 
   function startPolling() {
     stopPolling();
-    directiveTimer = setInterval(fetchDirectiveReplies, 25000);
-    roomTimer = setInterval(fetchRoomFeed, 28000);
+    directiveTimer = setInterval(fetchDirectiveReplies, 6000);
+    roomTimer = setInterval(fetchRoomFeed, 5000);
   }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && getToken()) {
+      fetchDirectiveReplies();
+      fetchRoomFeed();
+    }
+  });
+  window.addEventListener("focus", () => {
+    if (getToken()) {
+      fetchDirectiveReplies();
+      fetchRoomFeed();
+    }
+  });
 
   // Tabs
   function switchTab(tab) {
@@ -378,6 +392,8 @@
     });
   });
 
+  roomRefreshBtn.addEventListener("click", fetchRoomFeed);
+
   roomClearViewBtn.addEventListener("click", () => {
     chatFeed.querySelectorAll("[data-item-id]").forEach((el) => {
       hiddenFeedIds.add(el.dataset.itemId);
@@ -455,16 +471,21 @@
     return row;
   }
 
+  let lastFeedSignature = "";
+
   async function fetchRoomFeed() {
     if (!getToken()) return;
     try {
       const data = await apiFetch("/api/agent-chat/feed");
       const items = (data.items || []).filter((it) => !hiddenFeedIds.has(it.id));
-      chatFeed.innerHTML = "";
+      const sig = JSON.stringify(items.map((it) => [it.id, it.status, it.reply || "", it.turn_index]));
+      const hasPending = items.some((it) => it.status === "pending");
+      roomStatusLine.textContent = hasPending ? "다음 답변을 기다려요" : "실시간 연결됨 (5초 주기)";
+      if (sig === lastFeedSignature) return;
+      lastFeedSignature = sig;
 
-      let hasPending = false;
+      chatFeed.innerHTML = "";
       items.forEach((it) => {
-        if (it.status === "pending") hasPending = true;
         const maxT = Number(it.max_turns || 1);
         const turnIdx = Number(it.turn_index || 1);
         const turnBadge = maxT >= 2 ? `회의 ${turnIdx}/${maxT}` : "";
@@ -506,7 +527,6 @@
         }
       });
 
-      roomStatusLine.textContent = hasPending ? "다음 답변을 기다려요" : "동기화됨 (28초 주기)";
       chatFeed.scrollTop = chatFeed.scrollHeight;
     } catch (_) {}
   }
