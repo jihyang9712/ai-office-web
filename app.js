@@ -30,6 +30,9 @@
 
   const directiveForm = document.getElementById("directiveForm");
   const directiveInput = document.getElementById("directiveInput");
+  const directiveFileInput = document.getElementById("directiveFileInput");
+  const directiveAttachBtn = document.getElementById("directiveAttachBtn");
+  const directiveImgPreview = document.getElementById("directiveImgPreview");
   const directiveStatus = document.getElementById("directiveStatus");
   const directiveReplies = document.getElementById("directiveReplies");
   const directiveRefreshBtn = document.getElementById("directiveRefreshBtn");
@@ -44,6 +47,14 @@
   const modeHint = document.getElementById("modeHint");
   const roomForm = document.getElementById("roomForm");
   const roomInput = document.getElementById("roomInput");
+  const roomFileInput = document.getElementById("roomFileInput");
+  const roomAttachBtn = document.getElementById("roomAttachBtn");
+  const roomImgPreview = document.getElementById("roomImgPreview");
+  const imgLightbox = document.getElementById("imgLightbox");
+  const imgLightboxTarget = document.getElementById("imgLightboxTarget");
+
+  let directiveImages = [];
+  let roomImages = [];
 
   function getToken() {
     return sessionStorage.getItem(SESSION_KEY) || "";
@@ -163,17 +174,127 @@
     });
   });
 
+  function compressImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1000;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL("image/jpeg", 0.78));
+        };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderPreviewBar(barEl, list, onChange) {
+    barEl.innerHTML = "";
+    if (!list.length) {
+      barEl.classList.add("hidden");
+      return;
+    }
+    barEl.classList.remove("hidden");
+    list.forEach((src, idx) => {
+      const wrap = document.createElement("div");
+      wrap.className = "img-thumb-wrap";
+      const im = document.createElement("img");
+      im.src = src;
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "img-thumb-rm";
+      rm.textContent = "×";
+      rm.addEventListener("click", () => {
+        list.splice(idx, 1);
+        onChange();
+      });
+      wrap.appendChild(im);
+      wrap.appendChild(rm);
+      barEl.appendChild(wrap);
+    });
+  }
+
+  function setupAttach(btn, fileInput, previewBar, getList, setList) {
+    btn.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async () => {
+      const files = Array.from(fileInput.files || []).slice(0, 3);
+      fileInput.value = "";
+      if (!files.length) return;
+      const cur = getList();
+      for (const f of files) {
+        if (cur.length >= 3) break;
+        try {
+          const dataUrl = await compressImageFile(f);
+          cur.push(dataUrl);
+        } catch (_) {}
+      }
+      setList(cur);
+      renderPreviewBar(previewBar, cur, () => renderPreviewBar(previewBar, cur, () => {}));
+    });
+  }
+
+  setupAttach(
+    directiveAttachBtn,
+    directiveFileInput,
+    directiveImgPreview,
+    () => directiveImages,
+    (v) => { directiveImages = v; }
+  );
+  setupAttach(
+    roomAttachBtn,
+    roomFileInput,
+    roomImgPreview,
+    () => roomImages,
+    (v) => { roomImages = v; }
+  );
+
+  imgLightbox.addEventListener("click", () => {
+    imgLightbox.classList.add("hidden");
+    imgLightboxTarget.src = "";
+  });
+
+  function openLightbox(src) {
+    imgLightboxTarget.src = src;
+    imgLightbox.classList.remove("hidden");
+  }
+
   directiveForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const message = directiveInput.value.trim();
-    if (!message) return;
+    if (!message && !directiveImages.length) return;
     try {
       directiveStatus.textContent = "전송 중...";
       await apiFetch("/api/muse-chat/send", {
         method: "POST",
-        body: JSON.stringify({ message, target: directiveTarget, meeting_turns: 1 }),
+        body: JSON.stringify({
+          message,
+          target: directiveTarget,
+          meeting_turns: 1,
+          images: directiveImages,
+        }),
       });
       directiveInput.value = "";
+      directiveImages = [];
+      renderPreviewBar(directiveImgPreview, directiveImages, () => {});
       directiveStatus.textContent = "전송 완료 · 25초마다 답변 확인";
       fetchDirectiveReplies();
     } catch (err) {
@@ -276,15 +397,17 @@
   roomForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const message = roomInput.value.trim();
-    if (!message) return;
+    if (!message && !roomImages.length) return;
     const turns = roomMode === "meeting" ? meetingTurns : 1;
     try {
       roomStatusLine.textContent = "전송 중...";
       await apiFetch("/api/muse-chat/send", {
         method: "POST",
-        body: JSON.stringify({ message, meeting_turns: turns }),
+        body: JSON.stringify({ message, meeting_turns: turns, images: roomImages }),
       });
       roomInput.value = "";
+      roomImages = [];
+      renderPreviewBar(roomImgPreview, roomImages, () => {});
       await fetchRoomFeed();
     } catch (err) {
       if (err.message !== "UNAUTHORIZED") roomStatusLine.textContent = "전송 실패";
@@ -295,7 +418,7 @@
     return String(text || "").replace(/^\[자동 회의 \d+\/\d+\]\s*/i, "").trim();
   }
 
-  function createBubbleRow({ role, name, badge, text, itemId }) {
+  function createBubbleRow({ role, name, badge, text, images, itemId }) {
     const row = document.createElement("div");
     row.className = `msg-row ${role === "me" ? "me" : "agent"}`;
     if (itemId) row.dataset.itemId = itemId;
@@ -314,6 +437,21 @@
         <div class="bubble ${bubbleClass}">${escapeHtml(text)}</div>
       </div>
     `;
+
+    const imgs = Array.isArray(images) ? images : [];
+    if (imgs.length) {
+      const bubbleEl = row.querySelector(".bubble");
+      const wrap = document.createElement("div");
+      wrap.className = "bubble-imgs";
+      imgs.forEach((src) => {
+        const im = document.createElement("img");
+        im.src = src;
+        im.alt = "첨부 사진";
+        im.addEventListener("click", () => openLightbox(src));
+        wrap.appendChild(im);
+      });
+      bubbleEl.appendChild(wrap);
+    }
     return row;
   }
 
@@ -346,6 +484,7 @@
               name: "나",
               badge: turnBadge,
               text: promptText,
+              images: it.images || [],
               itemId: it.id,
             })
           );
@@ -360,6 +499,7 @@
               name: responderName,
               badge: turnBadge,
               text: it.reply,
+              images: it.reply_images || [],
               itemId: it.id,
             })
           );

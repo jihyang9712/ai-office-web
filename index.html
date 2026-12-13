@@ -47,9 +47,14 @@
           <button type="button" class="pill" data-target="pickle">🟢 피클 AI</button>
         </div>
         <form id="directiveForm" class="directive-form">
-          <textarea id="directiveInput" rows="3" placeholder="대상에게 1회 지시나 질문을 보내세요..." required></textarea>
+          <textarea id="directiveInput" rows="3" placeholder="대상에게 1회 지시나 질문을 보내세요..."></textarea>
+          <div id="directiveImgPreview" class="img-preview-bar hidden"></div>
           <div class="directive-actions">
-            <span id="directiveStatus" class="status-note">25초마다 답변 확인</span>
+            <div class="attach-left">
+              <input id="directiveFileInput" type="file" accept="image/*" multiple hidden />
+              <button id="directiveAttachBtn" type="button" class="btn-attach" title="사진 첨부">📷 사진</button>
+              <span id="directiveStatus" class="status-note">25초마다 답변 확인</span>
+            </div>
             <button type="submit" class="btn-primary">지시 보내기</button>
           </div>
         </form>
@@ -87,12 +92,19 @@
           </div>
         </div>
         <div id="modeHint" class="mode-hint">메타 뮤즈 ↔ 피클 AI가 총 4턴 자동 회의를 진행해요.</div>
+        <div id="roomImgPreview" class="img-preview-bar hidden"></div>
         <form id="roomForm" class="room-form">
-          <textarea id="roomInput" rows="2" placeholder="4턴 자동 회의 주제를 입력하세요..." required></textarea>
+          <input id="roomFileInput" type="file" accept="image/*" multiple hidden />
+          <button id="roomAttachBtn" type="button" class="btn-attach" title="사진 첨부">📷</button>
+          <textarea id="roomInput" rows="2" placeholder="4턴 자동 회의 주제를 입력하세요..."></textarea>
           <button type="submit" class="btn-send">전송</button>
         </form>
       </div>
     </section>
+  </div>
+
+  <div id="imgLightbox" class="img-lightbox hidden" role="dialog" aria-modal="true">
+    <img id="imgLightboxTarget" alt="첨부 사진 크게 보기" />
   </div>
 
   <script src="app.js"></script>
