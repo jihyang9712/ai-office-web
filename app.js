@@ -7,6 +7,7 @@
   const USER_KEY = "ai_office_user_email";
   const MODE_KEY = "ai_office_room_mode";
   const TURNS_KEY = "ai_office_room_turns";
+  const PARTS_KEY = "ai_office_room_participants";
 
   let directiveTarget = "agent-room";
   let roomMode = localStorage.getItem(MODE_KEY) || "meeting"; // "single" | "meeting"
@@ -56,10 +57,21 @@
 
   let directiveImages = [];
   let roomImages = [];
-  let participants = ["agent-room", "pickle"];
+  const VALID_AGENTS = ["agent-room", "pickle", "hark"];
+  let participants = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PARTS_KEY) || "null");
+      if (Array.isArray(saved)) {
+        const clean = saved.filter((p) => VALID_AGENTS.includes(p));
+        if (clean.length >= 2) return clean;
+      }
+    } catch (_) {}
+    return ["pickle", "hark"];
+  })();
   const AGENT_LABEL = {
     "agent-room": "메타 뮤즈",
     pickle: "피클 AI",
+    hark: "하크",
   };
 
   function getToken() {
@@ -360,7 +372,34 @@
   }
 
   // Agent Chat Room
+  function syncParticipantChips() {
+    document.querySelectorAll("#participantBar .part-chip").forEach((chip) => {
+      const ag = chip.dataset.agent;
+      chip.classList.toggle("active", participants.includes(ag));
+    });
+  }
+
+  document.querySelectorAll("#participantBar .part-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const ag = chip.dataset.agent;
+      if (!VALID_AGENTS.includes(ag)) return;
+      if (participants.includes(ag)) {
+        if (roomMode === "meeting" && participants.length <= 2) {
+          roomStatusLine.textContent = "자동 회의는 최소 2명이 필요해요.";
+          return;
+        }
+        if (participants.length <= 1) return;
+        participants = participants.filter((p) => p !== ag);
+      } else {
+        participants = VALID_AGENTS.filter((p) => p === ag || participants.includes(p));
+      }
+      localStorage.setItem(PARTS_KEY, JSON.stringify(participants));
+      syncComposerUI();
+    });
+  });
+
   function syncComposerUI() {
+    syncParticipantChips();
     const isMeeting = roomMode === "meeting";
     modeSingleBtn.classList.toggle("active", !isMeeting);
     modeMeetingBtn.classList.toggle("active", isMeeting);
@@ -368,12 +407,15 @@
     document.querySelectorAll(".turn-pill").forEach((b) => {
       b.classList.toggle("active", Number(b.dataset.turns) === meetingTurns);
     });
+    const names = participants.map((p) => AGENT_LABEL[p] || p);
     if (isMeeting) {
-      modeHint.textContent = `메타 뮤즈 ↔ 피클 AI가 총 ${meetingTurns}턴 자동 회의를 진행해요.`;
+      const joiner = names.length === 2 ? " ↔ " : " → ";
+      modeHint.textContent = `${names.join(joiner)}가 총 ${meetingTurns}턴 자동 회의를 진행해요.`;
       roomInput.placeholder = `${meetingTurns}턴 자동 회의 주제를 입력하세요...`;
     } else {
-      modeHint.textContent = "1회 질문 모드로 메타 뮤즈에게 질문해요.";
-      roomInput.placeholder = "1회 질문을 입력하세요...";
+      const firstTarget = AGENT_LABEL[participants[0]] || "피클 AI";
+      modeHint.textContent = `1회 질문 모드로 ${firstTarget}에게 질문해요.`;
+      roomInput.placeholder = `${firstTarget}에게 보낼 1회 질문을 입력하세요...`;
     }
   }
 
@@ -428,6 +470,7 @@
           message,
           meeting_turns: turns,
           images: roomImages,
+          target: roomMode === "single" ? (participants[0] || "pickle") : undefined,
           participants: roomMode === "meeting" ? participants : undefined,
         }),
       });
@@ -534,6 +577,53 @@
               itemId: it.id,
             })
           );
+        } else if (it.status === "pending" && it.source === "hark") {
+          const bridge = document.createElement("div");
+          bridge.className = "hark-bridge-card";
+          bridge.dataset.itemId = it.id;
+          bridge.innerHTML = `
+            <div class="hark-bridge-head">
+              <span>🟠 하크 차례예요 (외부 서버 연동 제한으로 1탭 중계)</span>
+              <button type="button" class="hark-copy-btn">📋 하크 질문 복사</button>
+            </div>
+            <textarea class="hark-reply-input" rows="3" placeholder="하크에게 받은 답변을 여기에 붙여넣으면 다음 턴(피클 AI)으로 바로 이어져요..."></textarea>
+            <div class="hark-bridge-actions">
+              <button type="button" class="hark-submit-btn">하크 답변 올리기</button>
+            </div>
+          `;
+          const copyBtn = bridge.querySelector(".hark-copy-btn");
+          const replyInput = bridge.querySelector(".hark-reply-input");
+          const submitBtn = bridge.querySelector(".hark-submit-btn");
+
+          copyBtn.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(it.message || "");
+              copyBtn.textContent = "✅ 복사됨!";
+              setTimeout(() => { copyBtn.textContent = "📋 하크 질문 복사"; }, 1800);
+            } catch (_) {
+              copyBtn.textContent = "복사 실패";
+            }
+          });
+
+          submitBtn.addEventListener("click", async () => {
+            const replyText = replyInput.value.trim();
+            if (!replyText) return;
+            submitBtn.disabled = true;
+            submitBtn.textContent = "등록 중...";
+            try {
+              await apiFetch("/api/muse-chat/reply", {
+                method: "POST",
+                body: JSON.stringify({ id: it.id, reply: replyText }),
+              });
+              await fetchRoomFeed();
+            } catch (err) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = "하크 답변 올리기";
+              if (err.message !== "UNAUTHORIZED") roomStatusLine.textContent = "하크 답변 등록 실패";
+            }
+          });
+
+          chatFeed.appendChild(bridge);
         }
       });
 

@@ -634,3 +634,66 @@ html, body {
     max-width: 94%;
   }
 }
+
+.hark-bridge-card {
+  background: #fff8eb;
+  border: 1px solid #ffd099;
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.hark-bridge-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #b45309;
+}
+
+.hark-copy-btn {
+  border: 1px solid #ffb84d;
+  background: #ffffff;
+  color: #b45309;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hark-reply-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #ffd099;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  resize: vertical;
+  background: #ffffff;
+}
+
+.hark-bridge-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  align-items: center;
+}
+
+.hark-submit-btn {
+  border: none;
+  background: #f08c00;
+  color: #ffffff;
+  border-radius: 10px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+

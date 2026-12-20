@@ -45,6 +45,7 @@
         <div class="target-pills" role="group" aria-label="질문 대상">
           <button type="button" class="pill active" data-target="agent-room">🟣 메타 뮤즈</button>
           <button type="button" class="pill" data-target="pickle">🟢 피클 AI</button>
+          <button type="button" class="pill" data-target="hark">🟠 하크</button>
         </div>
         <form id="directiveForm" class="directive-form">
           <textarea id="directiveInput" rows="3" placeholder="대상에게 1회 지시나 질문을 보내세요..."></textarea>
@@ -92,7 +93,13 @@
             <button type="button" class="turn-pill" data-turns="8">8턴</button>
           </div>
         </div>
-        <div id="modeHint" class="mode-hint">메타 뮤즈 ↔ 피클 AI가 총 4턴 자동 회의를 진행해요.</div>
+        <div id="participantBar" class="participant-bar" role="group" aria-label="회의 참여 AI">
+          <span class="participant-label">참여:</span>
+          <button type="button" class="part-chip" data-agent="agent-room">🟣 뮤즈</button>
+          <button type="button" class="part-chip active" data-agent="pickle">🟢 피클</button>
+          <button type="button" class="part-chip active" data-agent="hark">🟠 하크</button>
+        </div>
+        <div id="modeHint" class="mode-hint">피클 AI ↔ 하크가 총 4턴 자동 회의를 진행해요.</div>
         <div id="roomImgPreview" class="img-preview-bar hidden"></div>
         <form id="roomForm" class="room-form">
           <input id="roomFileInput" type="file" accept="image/*" multiple hidden />
