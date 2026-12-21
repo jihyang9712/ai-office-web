@@ -18,6 +18,9 @@
   --gemini-bg: #e7f3ff;
   --gemini-border: #b3d7ff;
   --gemini-avatar: #1971c2;
+  --chatgpt-bg: #f1f3f5;
+  --chatgpt-border: #ced4da;
+  --chatgpt-avatar: #343a40;
   --primary: #3182f6;
 }
 
@@ -435,6 +438,17 @@ html, body {
 
 .avatar.gemini {
   background: var(--gemini-avatar);
+  color: #fff;
+}
+
+.bubble.chatgpt {
+  background: var(--chatgpt-bg);
+  border: 1px solid var(--chatgpt-border);
+  border-top-left-radius: 4px;
+}
+
+.avatar.chatgpt {
+  background: var(--chatgpt-avatar);
   color: #fff;
 }
 
