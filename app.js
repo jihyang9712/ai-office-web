@@ -149,6 +149,7 @@
       window.google.accounts.id.initialize({
         client_id: CLIENT_ID,
         callback: handleGoogleCredential,
+        auto_select: true,
       });
       window.google.accounts.id.renderButton(document.getElementById("g_id_signin"), {
         theme: "outline",
