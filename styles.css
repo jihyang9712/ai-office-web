@@ -15,6 +15,9 @@
   --hark-bg: #fff2e0;
   --hark-border: #ffd099;
   --hark-avatar: #f08c00;
+  --gemini-bg: #e7f3ff;
+  --gemini-border: #b3d7ff;
+  --gemini-avatar: #1971c2;
   --primary: #3182f6;
 }
 
@@ -421,6 +424,17 @@ html, body {
 
 .avatar.hark {
   background: var(--hark-avatar);
+  color: #fff;
+}
+
+.bubble.gemini {
+  background: var(--gemini-bg);
+  border: 1px solid var(--gemini-border);
+  border-top-left-radius: 4px;
+}
+
+.avatar.gemini {
+  background: var(--gemini-avatar);
   color: #fff;
 }
 

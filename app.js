@@ -57,7 +57,7 @@
 
   let directiveImages = [];
   let roomImages = [];
-  const VALID_AGENTS = ["agent-room", "pickle", "hark"];
+  const VALID_AGENTS = ["pickle", "hark", "agent-room", "gemini"];
   let participants = (() => {
     try {
       const saved = JSON.parse(localStorage.getItem(PARTS_KEY) || "null");
@@ -66,12 +66,13 @@
         if (clean.length >= 2) return clean;
       }
     } catch (_) {}
-    return ["pickle", "hark"];
+    return ["pickle", "hark", "agent-room", "gemini"];
   })();
   const AGENT_LABEL = {
     "agent-room": "메타 뮤즈",
     pickle: "피클 AI",
     hark: "하크",
+    gemini: "제미나이",
   };
 
   function getToken() {
@@ -492,8 +493,8 @@
     row.className = `msg-row ${role === "me" ? "me" : "agent"}`;
     if (itemId) row.dataset.itemId = itemId;
 
-    const avatarText = role === "me" ? "나" : role === "pickle" ? "피" : role === "hark" ? "하" : "뮤";
-    const avatarClass = role === "me" ? "me" : role === "pickle" ? "pickle" : role === "hark" ? "hark" : "muse";
+    const avatarText = role === "me" ? "나" : role === "pickle" ? "피" : role === "hark" ? "하" : role === "gemini" ? "제" : "뮤";
+    const avatarClass = role === "me" ? "me" : role === "pickle" ? "pickle" : role === "hark" ? "hark" : role === "gemini" ? "gemini" : "muse";
     const bubbleClass = avatarClass;
 
     row.innerHTML = `
@@ -565,7 +566,7 @@
         }
 
         if (it.status === "done" && it.reply) {
-          const responderRole = it.source === "pickle" ? "pickle" : it.source === "hark" ? "hark" : "muse";
+          const responderRole = it.source === "pickle" ? "pickle" : it.source === "hark" ? "hark" : it.source === "gemini" ? "gemini" : "muse";
           const responderName = AGENT_LABEL[it.source] || "메타 뮤즈";
           chatFeed.appendChild(
             createBubbleRow({
